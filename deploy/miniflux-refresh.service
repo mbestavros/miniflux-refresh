@@ -6,4 +6,4 @@ After=network-online.target
 [Service]
 Type=oneshot
 WorkingDirectory=@REPO@
-ExecStart=@REPO@/.venv/bin/python @REPO@/miniflux_refresh.py
+ExecStart=@AGENT_SECRETS@ run MINIFLUX_API_TOKEN -- @REPO@/.venv/bin/python @REPO@/miniflux_refresh.py

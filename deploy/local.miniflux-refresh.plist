@@ -6,6 +6,10 @@
     <string>local.miniflux-refresh</string>
     <key>ProgramArguments</key>
     <array>
+        <string>@AGENT_SECRETS@</string>
+        <string>run</string>
+        <string>MINIFLUX_API_TOKEN</string>
+        <string>--</string>
         <string>@REPO@/.venv/bin/python</string>
         <string>@REPO@/miniflux_refresh.py</string>
     </array>

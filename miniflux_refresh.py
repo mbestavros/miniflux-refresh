@@ -13,6 +13,7 @@ logger = logging.getLogger("miniflux-refresh")
 
 PAGE_SIZE = 1000
 DEFAULT_CONFIG_PATH = Path(__file__).with_name("config.toml")
+TOKEN_VARIABLE = "MINIFLUX_API_TOKEN"
 
 
 class ConfigError(Exception):
@@ -42,9 +43,17 @@ def load_config(path):
     except tomllib.TOMLDecodeError as e:
         raise ConfigError(f"{path} is not valid TOML: {e}") from None
 
-    api_token = os.environ.get("MINIFLUX_API_TOKEN") or raw.get("api_token")
+    if "api_token" in raw:
+        raise ConfigError(
+            f"{path} contains api_token. Store the token with "
+            f"'agent-secrets set {TOKEN_VARIABLE}', then remove api_token from {path}."
+        )
+    api_token = os.environ.get(TOKEN_VARIABLE)
     if not api_token:
-        raise ConfigError("Set api_token in the config file or MINIFLUX_API_TOKEN.")
+        raise ConfigError(
+            f"{TOKEN_VARIABLE} is not set. Start the script with "
+            f"'agent-secrets run {TOKEN_VARIABLE} -- ...'."
+        )
 
     nightly_hour = raw.get("nightly_hour", 2)
     if not isinstance(nightly_hour, int) or not 0 <= nightly_hour <= 23:

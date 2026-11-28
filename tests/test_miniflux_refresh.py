@@ -149,7 +149,6 @@ def test_unknown_category_logs_warning(caplog):
 
 CONFIG_TEXT = """
 base_url = "https://example.test/"
-api_token = "{token}"
 nightly_hour = 2
 
 [[archive]]
@@ -158,31 +157,33 @@ max_age_days = 1
 """
 
 
-def test_load_config_reads_file(tmp_path, monkeypatch):
-    monkeypatch.delenv("MINIFLUX_API_TOKEN", raising=False)
+def write_config(tmp_path, text=CONFIG_TEXT):
     path = tmp_path / "config.toml"
-    path.write_text(CONFIG_TEXT.format(token="from-file"))
-
-    config = mr.load_config(path)
-
-    assert config.api_token == "from-file"
-    assert config.archive == [mr.ArchiveRule(categories=["News"], max_age_days=1)]
+    path.write_text(text)
+    return path
 
 
-def test_environment_overrides_token(tmp_path, monkeypatch):
+def test_load_config_reads_file_and_environment(tmp_path, monkeypatch):
     monkeypatch.setenv("MINIFLUX_API_TOKEN", "from-env")
-    path = tmp_path / "config.toml"
-    path.write_text(CONFIG_TEXT.format(token="from-file"))
 
-    assert mr.load_config(path).api_token == "from-env"
+    config = mr.load_config(write_config(tmp_path))
+
+    assert config.api_token == "from-env"
+    assert config.archive == [mr.ArchiveRule(categories=["News"], max_age_days=1)]
 
 
 def test_missing_token_is_config_error(tmp_path, monkeypatch):
     monkeypatch.delenv("MINIFLUX_API_TOKEN", raising=False)
-    path = tmp_path / "config.toml"
-    path.write_text(CONFIG_TEXT.format(token=""))
 
-    with pytest.raises(mr.ConfigError, match="token"):
+    with pytest.raises(mr.ConfigError, match="agent-secrets run MINIFLUX_API_TOKEN"):
+        mr.load_config(write_config(tmp_path))
+
+
+def test_token_in_config_file_is_config_error(tmp_path, monkeypatch):
+    monkeypatch.setenv("MINIFLUX_API_TOKEN", "from-env")
+    path = write_config(tmp_path, 'api_token = "from-file"\n' + CONFIG_TEXT)
+
+    with pytest.raises(mr.ConfigError, match="agent-secrets set MINIFLUX_API_TOKEN"):
         mr.load_config(path)
 
 
@@ -192,9 +193,8 @@ def test_missing_file_is_config_error(tmp_path):
 
 
 def test_invalid_nightly_hour_is_config_error(tmp_path, monkeypatch):
-    monkeypatch.delenv("MINIFLUX_API_TOKEN", raising=False)
-    path = tmp_path / "config.toml"
-    path.write_text(CONFIG_TEXT.format(token="t").replace("nightly_hour = 2", "nightly_hour = 24"))
+    monkeypatch.setenv("MINIFLUX_API_TOKEN", "t")
+    path = write_config(tmp_path, CONFIG_TEXT.replace("nightly_hour = 2", "nightly_hour = 24"))
 
     with pytest.raises(mr.ConfigError, match="nightly_hour"):
         mr.load_config(path)

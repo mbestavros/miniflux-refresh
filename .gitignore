@@ -219,5 +219,5 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-# Local configuration with the API token
+# Local configuration
 config.toml

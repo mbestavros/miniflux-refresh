@@ -1,8 +1,6 @@
 base_url = "https://reader.miniflux.app/"
 
-# Create a token in Miniflux under Settings > API Keys.
-# The MINIFLUX_API_TOKEN environment variable overrides this value.
-api_token = ""
+# The API token is not stored here. Store it with: agent-secrets set MINIFLUX_API_TOKEN
 
 # Local hour (0-23) when the nightly flush and archive become due.
 nightly_hour = 2

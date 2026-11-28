@@ -6,13 +6,31 @@ repo=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 cd "$repo"
 
 render() {
-    sed -e "s|@REPO@|$repo|g" -e "s|@HOME@|$HOME|g" "$1" > "$2"
+    sed -e "s|@REPO@|$repo|g" -e "s|@HOME@|$HOME|g" -e "s|@AGENT_SECRETS@|$agent_secrets|g" \
+        "$1" > "$2"
 }
 
-command -v uv > /dev/null || { echo "uv is required: https://docs.astral.sh/uv/" >&2; exit 1; }
-[ -f config.toml ] || { echo "Copy config.example.toml to config.toml and edit it first." >&2; exit 1; }
+die() {
+    echo "$*" >&2
+    exit 1
+}
 
-chmod 600 config.toml
+command -v uv > /dev/null || die "uv is required: https://docs.astral.sh/uv/"
+agent_secrets=$(command -v agent-secrets) ||
+    die "agent-secrets is required: https://github.com/mbestavros/agent-secrets"
+[ -f config.toml ] || die "Copy config.example.toml to config.toml and edit it first."
+if grep -q '^[[:space:]]*api_token[[:space:]]*=' config.toml; then
+    die "config.toml contains api_token. Store the token with" \
+        "'agent-secrets set MINIFLUX_API_TOKEN', then remove api_token from config.toml."
+fi
+# The Keychain is often not available over SSH, so a failed check is only a warning.
+if names=$("$agent_secrets" list 2> /dev/null); then
+    printf '%s\n' "$names" | grep -qx MINIFLUX_API_TOKEN ||
+        die "Store the token first. In a terminal, run: agent-secrets set MINIFLUX_API_TOKEN"
+else
+    echo "Warning: could not check for MINIFLUX_API_TOKEN. Run 'agent-secrets list' to see why." >&2
+fi
+
 uv sync --locked
 
 case $(uname -s) in
