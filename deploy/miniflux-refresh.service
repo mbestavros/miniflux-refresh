@@ -1,0 +1,9 @@
+[Unit]
+Description=Refresh Miniflux feeds
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=@REPO@
+ExecStart=@REPO@/.venv/bin/python @REPO@/miniflux_refresh.py

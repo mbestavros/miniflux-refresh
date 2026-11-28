@@ -1,0 +1,17 @@
+base_url = "https://reader.miniflux.app/"
+
+# Create a token in Miniflux under Settings > API Keys.
+# The MINIFLUX_API_TOKEN environment variable overrides this value.
+api_token = ""
+
+# Local hour (0-23) when the nightly flush and archive become due.
+nightly_hour = 2
+
+# Mark unread, unstarred entries as read after max_age_days.
+[[archive]]
+categories = ["News"]
+max_age_days = 1
+
+[[archive]]
+categories = ["Favorites"]
+max_age_days = 3
