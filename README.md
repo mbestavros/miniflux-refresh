@@ -38,6 +38,8 @@ You need [uv](https://docs.astral.sh/uv/), [agent-secrets](https://github.com/mb
    ./install.sh
    ```
 
+   On macOS, the script uses `sudo` to install log rotation. Enter your password when it asks.
+
 8. On a Linux server with no login session, let user timers run after you log out:
 
    ```sh
@@ -80,6 +82,8 @@ The first run after a new install only refreshes feeds. The daily work starts at
 | Run now | `launchctl kickstart gui/$(id -u)/local.miniflux-refresh` | `systemctl --user start miniflux-refresh.service` |
 | Show logs | `tail ~/Library/Logs/miniflux-refresh.log` | `journalctl --user -u miniflux-refresh` |
 
+On macOS, newsyslog rotates the log when it is larger than 1 MB. It keeps 5 old logs, compressed with bzip2, as `miniflux-refresh.log.0.bz2` to `miniflux-refresh.log.4.bz2`. The rotation configuration is in `/etc/newsyslog.d/miniflux-refresh.conf`. On Linux, journald rotates the logs.
+
 If the logs show an error from agent-secrets, such as a locked Keychain or a missing value, the message gives the command that fixes it.
 
 ## Uninstall
@@ -89,6 +93,7 @@ On macOS:
 ```sh
 launchctl bootout gui/$(id -u)/local.miniflux-refresh
 rm ~/Library/LaunchAgents/local.miniflux-refresh.plist
+sudo rm /etc/newsyslog.d/miniflux-refresh.conf
 ```
 
 On Linux:

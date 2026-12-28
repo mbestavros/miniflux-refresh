@@ -7,7 +7,7 @@ cd "$repo"
 
 render() {
     sed -e "s|@REPO@|$repo|g" -e "s|@HOME@|$HOME|g" -e "s|@AGENT_SECRETS@|$agent_secrets|g" \
-        "$1" > "$2"
+        -e "s|@USER@|$(id -un)|g" -e "s|@GROUP@|$(id -gn)|g" "$1" > "$2"
 }
 
 die() {
@@ -42,6 +42,11 @@ Darwin)
     launchctl bootout "$domain/$label" 2> /dev/null || true
     render "deploy/$label.plist" "$plist"
     launchctl bootstrap "$domain" "$plist"
+    rotation=$(mktemp)
+    render deploy/miniflux-refresh.newsyslog.conf "$rotation"
+    echo "Installing log rotation. sudo asks for your password."
+    sudo install -m 644 -o root -g wheel "$rotation" /etc/newsyslog.d/miniflux-refresh.conf
+    rm -f "$rotation"
     echo "Installed. Logs: ~/Library/Logs/miniflux-refresh.log"
     ;;
 Linux)
